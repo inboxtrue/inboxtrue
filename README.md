@@ -1,65 +1,93 @@
 # InboxTrue CLI
 
-Command-line client for the [InboxTrue](https://inboxtrue.com) email validation API.
-Requires Python 3.10 or newer.
+[![PyPI](https://img.shields.io/pypi/v/inboxtrue)](https://pypi.org/project/inboxtrue/)
+[![Python versions](https://img.shields.io/pypi/pyversions/inboxtrue)](https://pypi.org/project/inboxtrue/)
+[![License: MIT](https://img.shields.io/pypi/l/inboxtrue)](https://github.com/inboxtrue/inboxtrue/blob/main/LICENSE)
+
+Validate email addresses from your terminal with the
+[InboxTrue](https://inboxtrue.com) email validation API.
+
+```sh
+pipx install inboxtrue
+inboxtrue login
+inboxtrue validate alice@example.com
+```
+
+## Contents
+
+- [Installation](#installation)
+- [Authentication](#authentication)
+- [Validating addresses](#validating-addresses)
+- [Configuration](#configuration)
+- [Development](#development)
+- [License](#license)
 
 ## Installation
 
-Once published on PyPI, install the CLI with pipx:
+The CLI is published on [PyPI](https://pypi.org/project/inboxtrue/) and requires
+Python 3.10 or newer. The recommended way to install it is with
+[pipx](https://pipx.pypa.io/):
 
 ```sh
 pipx install inboxtrue
 ```
 
-You can also install it with `python -m pip install inboxtrue` inside a virtual
-environment. Both `inboxtrue` and `python -m inboxtrue` run the CLI.
+Or install it into a virtual environment with pip:
+
+```sh
+python -m pip install inboxtrue
+```
+
+Both `inboxtrue` and `python -m inboxtrue` run the CLI. To upgrade later, run
+`pipx upgrade inboxtrue` or `python -m pip install --upgrade inboxtrue`.
 
 ## Authentication
 
-Log in with a browser on the same machine:
+| Situation                          | Command                        |
+| ---------------------------------- | ------------------------------ |
+| Browser on the same machine        | `inboxtrue login`              |
+| Print the login URL, don't open it | `inboxtrue login --no-browser` |
+| Docker, SSH, or a headless host    | `inboxtrue login --code`       |
+| Scripts and CI                     | set `INBOXTRUE_API_KEY`        |
+
+With `--code`, approve the login in a browser on any device, then paste the
+one-time code it displays back into the terminal.
+
+`INBOXTRUE_API_KEY` takes precedence over the saved browser session.
+
+`inboxtrue logout` forgets the local tokens. To revoke the session on the
+server, use **Connected apps** on the dashboard's `/keys` page.
+
+## Validating addresses
 
 ```sh
-inboxtrue login
-```
-
-Use `inboxtrue login --no-browser` to print the login URL without opening it.
-For Docker or SSH, approve the login in a browser on any device and paste the
-code it displays:
-
-```sh
-inboxtrue login --code
-```
-
-For scripts and CI, set `INBOXTRUE_API_KEY` to your API key. It takes precedence
-over the saved browser session.
-
-`inboxtrue logout` forgets the local tokens. To revoke the session on the server,
-use Connected apps on the dashboard's `/keys` page.
-
-## Validate addresses
-
-```sh
-inboxtrue validate alice@example.com bob@example.com
-inboxtrue validate --timeout 90 alice@example.com
-inboxtrue validate - < emails.txt
-inboxtrue credits
+inboxtrue validate alice@example.com bob@example.com   # one or more addresses
+inboxtrue validate --timeout 90 alice@example.com      # wait longer per address
+inboxtrue validate - < emails.txt                      # read from a file
+inboxtrue credits                                      # check your balance
 ```
 
 Input files contain one address per line; blank lines and lines starting with
 `#` are ignored. With no address arguments, `validate` reads standard input.
 
-Output defaults to a table in a terminal and newline-delimited JSON when piped.
-Use `--format json` or `--format table` to select the format explicitly:
+`--timeout` controls how long to wait for each mail server, from 1 to 90
+seconds. The default is 60 seconds.
+
+### Output formats
+
+Output is a table in a terminal and newline-delimited JSON when piped. Pick one
+explicitly with `--format`:
 
 ```sh
 inboxtrue validate --format json alice@example.com
-inboxtrue credits --format json
+inboxtrue credits --format table
 ```
 
-Validation costs one paid credit per checked address. Malformed addresses and
-checks that error out are free. Once paid credits run out, validations are free
-under a much lower rate limit. `--timeout` controls the mail-server wait per
-address, from 1 to 90 seconds; the default is 60 seconds.
+### Billing
+
+- Each checked address costs **one paid credit**.
+- Malformed addresses and checks that error out are **free**.
+- Once paid credits run out, validations are free under a much lower rate limit.
 
 ## Configuration
 
@@ -70,29 +98,46 @@ inboxtrue --version
 inboxtrue --help
 ```
 
-The default API URL is `https://api.inboxtrue.com`. `config get` shows the saved
-setting, which is empty until set. `INBOXTRUE_API_URL` overrides the saved setting.
+The default API URL is `https://api.inboxtrue.com`. `config get` shows the
+saved setting, which is empty until set.
 
-Settings and credentials are stored under `$XDG_CONFIG_HOME/inboxtrue`, or
-`~/.config/inboxtrue` when that variable is unset. Sessions are stored separately
-for each API URL. Files are restricted to the current user on POSIX; on Windows,
+### Environment variables
+
+| Variable            | Purpose                                                    |
+| ------------------- | ---------------------------------------------------------- |
+| `INBOXTRUE_API_KEY` | API key to use instead of the saved browser session        |
+| `INBOXTRUE_API_URL` | API URL to use instead of the saved `api_url` setting      |
+| `XDG_CONFIG_HOME`   | Base directory for settings and credentials (see below)    |
+
+### Where files are stored
+
+Settings and credentials live in `$XDG_CONFIG_HOME/inboxtrue`, or
+`~/.config/inboxtrue` when that variable is unset. Sessions are stored
+separately for each API URL.
+
+On POSIX, these files are readable only by the current user. On Windows,
 credential privacy depends on the config directory's ACL.
 
 ## Development
 
 ```sh
 python -m venv .venv
-. .venv/bin/activate
+. .venv/bin/activate              # PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -e '.[dev]'
 python -m pytest
+```
+
+To build and check the distribution:
+
+```sh
 python -m build
 python -m twine check --strict dist/*
 ```
 
-On Windows, activate with `.venv\Scripts\Activate.ps1` in PowerShell instead.
 CI tests the installed package on Linux, macOS, and Windows, and checks the
-wheel built from the source distribution. Publishing is a separate manual step.
+wheel built from the source distribution. Publishing to PyPI is a separate
+manual step.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](https://github.com/inboxtrue/inboxtrue/blob/main/LICENSE)
