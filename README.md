@@ -2,7 +2,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/inboxtrue)](https://pypi.org/project/inboxtrue/)
 [![Python versions](https://img.shields.io/pypi/pyversions/inboxtrue)](https://pypi.org/project/inboxtrue/)
-[![License: MIT](https://img.shields.io/pypi/l/inboxtrue)](https://github.com/inboxtrue/inboxtrue/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/pypi/l/inboxtrue)](https://github.com/inboxtrue/inboxtrue/blob/master/LICENSE)
 
 Validate email addresses from your terminal with the
 [InboxTrue](https://inboxtrue.com) email validation API.
@@ -140,4 +140,4 @@ manual step.
 
 ## License
 
-[MIT](https://github.com/inboxtrue/inboxtrue/blob/main/LICENSE)
+[MIT](https://github.com/inboxtrue/inboxtrue/blob/master/LICENSE)
